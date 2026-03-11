@@ -1,0 +1,1335 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Imbue Simulator</title>
+    <style>
+      :root {
+        --bg: #161616;
+        --panel: #1e1e1e;
+        --border: #2e2e2e;
+        --text: #c8c8c8;
+        --dim: #555;
+        --white: #eee;
+        --green: #5c9;
+        --yellow: #ca7;
+        --orange: #c74;
+        --red: #c55;
+        --accent: #4af;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font:
+          13px/1.5 "Cascadia Code",
+          "Fira Mono",
+          Consolas,
+          monospace;
+        padding: 20px;
+        max-width: 980px;
+        margin: 0 auto;
+      }
+
+      h1 {
+        font-size: 14px;
+        color: var(--white);
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        margin-bottom: 16px;
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 8px;
+      }
+
+      h2 {
+        font-size: 10px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--dim);
+        margin-bottom: 10px;
+      }
+
+      section {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: 14px;
+        margin-bottom: 12px;
+      }
+
+      /* ── Config ─────────────────────────────────────────────── */
+      .row {
+        display: flex;
+        gap: 16px;
+        align-items: flex-end;
+        flex-wrap: wrap;
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .field > span {
+        font-size: 10px;
+        color: var(--dim);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+
+      select,
+      input[type="number"] {
+        background: #111;
+        border: 1px solid var(--border);
+        color: var(--text);
+        font: inherit;
+        padding: 5px 8px;
+        border-radius: 3px;
+      }
+      select:focus,
+      input:focus {
+        outline: none;
+        border-color: var(--accent);
+      }
+
+      .ticket-bonus {
+        font-size: 11px;
+        color: var(--dim);
+        margin-top: 8px;
+        min-height: 16px;
+      }
+      .ticket-bonus .hi {
+        color: var(--green);
+      }
+
+      /* ── Rates table ─────────────────────────────────────────── */
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+
+      th {
+        text-align: right;
+        font-size: 10px;
+        color: var(--dim);
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        padding: 4px 10px;
+        border-bottom: 1px solid var(--border);
+      }
+      th:first-child {
+        text-align: left;
+      }
+
+      td {
+        text-align: right;
+        padding: 3px 10px;
+        border-bottom: 1px solid #252525;
+      }
+      td:first-child {
+        text-align: left;
+        color: var(--dim);
+      }
+
+      tr.row-impossible td {
+        background: rgba(200, 80, 80, 0.06);
+      }
+
+      .c-green {
+        color: var(--green);
+      }
+      .c-yellow {
+        color: var(--yellow);
+      }
+      .c-orange {
+        color: var(--orange);
+      }
+      .c-red {
+        color: var(--red);
+      }
+      .c-dim {
+        color: var(--dim);
+      }
+
+      .warn {
+        font-size: 11px;
+        color: var(--orange);
+        margin-top: 8px;
+      }
+
+      /* ── Simulation ──────────────────────────────────────────── */
+      button {
+        background: var(--accent);
+        color: #000;
+        border: none;
+        font: bold 13px/1 monospace;
+        padding: 7px 18px;
+        border-radius: 3px;
+        cursor: pointer;
+        align-self: flex-end;
+      }
+      button:hover {
+        opacity: 0.85;
+      }
+
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      .stat {
+        background: #161616;
+        border: 1px solid var(--border);
+        border-radius: 3px;
+        padding: 8px 12px;
+      }
+      .stat-label {
+        font-size: 10px;
+        color: var(--dim);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+      .stat-value {
+        font-size: 22px;
+        color: var(--white);
+        line-height: 1.2;
+      }
+      .stat-sub {
+        font-size: 11px;
+        color: var(--dim);
+      }
+
+      .pctiles {
+        display: flex;
+        gap: 14px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+      }
+      .pctile {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-width: 44px;
+      }
+      .pctile-name {
+        font-size: 10px;
+        color: var(--dim);
+      }
+      .pctile-val {
+        font-size: 15px;
+        color: var(--white);
+      }
+
+      .no-results {
+        color: var(--dim);
+        font-style: italic;
+      }
+      .sim-warn {
+        color: var(--orange);
+        margin-bottom: 10px;
+        font-size: 12px;
+      }
+
+      .progress-wrap {
+        background: #111;
+        border: 1px solid var(--border);
+        border-radius: 2px;
+        height: 4px;
+        margin-bottom: 8px;
+        overflow: hidden;
+      }
+      .progress-fill {
+        height: 100%;
+        background: var(--accent);
+        width: 0%;
+        transition: width 80ms linear;
+      }
+      .progress-label {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 12px;
+        color: var(--dim);
+      }
+      .btn-cancel {
+        background: transparent;
+        color: var(--red);
+        border: 1px solid currentColor;
+        font: 11px/1 monospace;
+        padding: 3px 10px;
+        border-radius: 3px;
+        cursor: pointer;
+        opacity: 0.8;
+      }
+      .btn-cancel:hover {
+        opacity: 1;
+      }
+      button:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+
+      svg.hist {
+        width: 100%;
+        display: block;
+        overflow: visible;
+      }
+
+      .estimate {
+        border-top: 1px solid var(--border);
+        margin-top: 10px;
+        padding-top: 10px;
+        font-size: 12px;
+        color: var(--dim);
+        min-height: 18px;
+      }
+      .estimate strong {
+        color: var(--white);
+        font-size: 15px;
+      }
+      .est-grid {
+        display: flex;
+        gap: 20px;
+        flex-wrap: wrap;
+        margin-top: 4px;
+      }
+      .est-item {
+        display: flex;
+        flex-direction: column;
+      }
+      .est-label {
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+      .est-val {
+        font-size: 15px;
+        color: var(--white);
+      }
+      .est-note {
+        font-size: 11px;
+        color: #383838;
+        margin-top: 6px;
+      }
+      .plain-est {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-top: 4px;
+      }
+      .est-row {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+      }
+      .est-num {
+        font-size: 22px;
+        color: var(--white);
+        min-width: 64px;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .est-text {
+        font-size: 13px;
+        color: var(--dim);
+      }
+
+      .est-hero {
+        display: flex;
+        align-items: baseline;
+        gap: 14px;
+        margin: 6px 0 8px;
+      }
+      .est-hero-num {
+        font-size: 32px;
+        color: var(--white);
+        font-variant-numeric: tabular-nums;
+        line-height: 1;
+      }
+      .est-hero-label {
+        font-size: 13px;
+        color: var(--dim);
+      }
+
+      .est-details {
+        margin-top: 2px;
+      }
+      .est-summary {
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--dim);
+        cursor: pointer;
+        list-style: none;
+        user-select: none;
+      }
+      .est-summary::-webkit-details-marker {
+        display: none;
+      }
+      .est-summary::before {
+        content: "▸ ";
+      }
+      details[open] .est-summary::before {
+        content: "▾ ";
+      }
+      .est-cost {
+        font-size: 12px;
+        color: var(--yellow);
+        margin-left: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Imbue Simulator</h1>
+
+    <section>
+      <h2>Configuration — ESTONE Specific (reinforce_stone_essence)</h2>
+      <div class="row">
+        <div class="field">
+          <span>Aux Item (Ticket)</span>
+          <select id="ticket" onchange="onConfigChange()"></select>
+        </div>
+        <div id="customTicketFields" style="display: none; gap: 16px; align-items: flex-end">
+          <div class="field">
+            <span>Success Bonus (%)</span>
+            <input
+              type="number"
+              id="customSucceed"
+              value="0"
+              min="0"
+              max="100"
+              step="1"
+              style="width: 90px"
+              oninput="onConfigChange()"
+            />
+          </div>
+          <div class="field">
+            <span>Safe Cap</span>
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--dim); cursor: pointer; padding: 5px 0">
+              <input type="checkbox" id="customSafeCap" onchange="onConfigChange()" />
+              Limit to −1
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="ticket-bonus" id="ticketBonus"></div>
+      <div style="margin-top: 10px; display: flex; gap: 24px; flex-wrap: wrap">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <div
+            style="
+              font-size: 10px;
+              color: var(--dim);
+              text-transform: uppercase;
+              letter-spacing: 0.08em;
+              margin-bottom: 2px;
+            "
+          >
+            Cost per Imbue
+          </div>
+          <div style="display: flex; align-items: center; gap: 6px">
+            <span style="font-size: 11px; color: var(--dim); width: 44px"
+              >Gold</span
+            ><input
+              type="number"
+              id="costGold"
+              value="0"
+              min="0"
+              style="width: 70px"
+              oninput="updateEstimate()"
+            />
+          </div>
+          <div style="display: flex; align-items: center; gap: 6px">
+            <span style="font-size: 11px; color: var(--dim); width: 44px"
+              >Silver</span
+            ><input
+              type="number"
+              id="costSilver"
+              value="0"
+              min="0"
+              max="99"
+              style="width: 70px"
+              oninput="updateEstimate()"
+            />
+          </div>
+          <div style="display: flex; align-items: center; gap: 6px">
+            <span style="font-size: 11px; color: var(--dim); width: 44px"
+              >Bronze</span
+            ><input
+              type="number"
+              id="costBronze"
+              value="0"
+              min="0"
+              max="99"
+              style="width: 70px"
+              oninput="updateEstimate()"
+            />
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <div
+            style="
+              font-size: 10px;
+              color: var(--dim);
+              text-transform: uppercase;
+              letter-spacing: 0.08em;
+              margin-bottom: 2px;
+            "
+          >
+            Cost per Aux
+          </div>
+          <div style="display: flex; align-items: center; gap: 6px">
+            <span style="font-size: 11px; color: var(--dim); width: 60px"
+              >E-Bucks</span
+            ><input
+              type="number"
+              id="costEB"
+              value="0"
+              min="0"
+              style="width: 70px"
+              oninput="updateEstimate()"
+            />
+          </div>
+          <div style="display: flex; align-items: center; gap: 6px">
+            <span style="font-size: 11px; color: var(--dim); width: 60px"
+              >E-Cents</span
+            ><input
+              type="number"
+              id="costECents"
+              value="0"
+              min="0"
+              max="99"
+              style="width: 70px"
+              oninput="updateEstimate()"
+            />
+          </div>
+          <div style="display: flex; align-items: center; gap: 6px">
+            <span style="font-size: 11px; color: var(--dim); width: 60px"
+              >Silver Ingots</span
+            ><input
+              type="number"
+              id="costSI"
+              value="0"
+              min="0"
+              style="width: 70px"
+              oninput="updateEstimate()"
+            />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Effective Rates per Level</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Level</th>
+            <th>Success</th>
+            <th>Safe −1</th>
+            <th>Rand Loss</th>
+            <th>Destroy</th>
+            <th>Rand Loss Range</th>
+          </tr>
+        </thead>
+        <tbody id="ratesBody"></tbody>
+      </table>
+      <div id="ratesWarn" class="warn"></div>
+    </section>
+
+    <section>
+      <h2>Simulation</h2>
+      <div class="row" style="margin-bottom: 14px">
+        <div class="field">
+          <span>From Level</span>
+          <input
+            type="number"
+            id="fromLevel"
+            value="0"
+            min="0"
+            max="19"
+            style="width: 70px"
+            oninput="updateEstimate()"
+          />
+        </div>
+        <div class="field">
+          <span>To Level</span>
+          <input
+            type="number"
+            id="toLevel"
+            value="10"
+            min="1"
+            max="20"
+            style="width: 70px"
+            oninput="updateEstimate()"
+          />
+        </div>
+        <div class="field">
+          <span>Simulations</span>
+          <input
+            type="number"
+            id="simCount"
+            value="10000"
+            min="100"
+            max="100000"
+            style="width: 100px"
+          />
+        </div>
+        <div class="field">
+          <span>Max Attempts</span>
+          <input
+            type="number"
+            id="maxAttempts"
+            value="50000"
+            min="100"
+            max="1000000"
+            style="width: 110px"
+          />
+        </div>
+        <button onclick="runSimulation()">Run</button>
+      </div>
+      <div id="estimate" class="estimate"></div>
+      <div id="simResults">
+        <p class="no-results">Run a simulation to see results.</p>
+      </div>
+    </section>
+
+    <script>
+      "use strict";
+
+      // ════════════════════════════════════════════════════════════════════════════
+      //  TICKETS  —  Add your own entries here.
+      //  extSucceedProb  is clamped to [0.0, 1.0]  before use  (adds to success chance)
+      //  extReservedProb is clamped to [0.0, 1.2]  before use  (adds to safe-fail/-1 chance)
+      //  Setting extReservedProb >= 1.2 (e.g. 10) guarantees hard cap: always -1 on fail.
+      // ════════════════════════════════════════════════════════════════════════════
+      const TICKETS = [
+        { name: "None", extSucceedProb: 0, extReservedProb: 0 },
+        {
+          name: "Lightbender Stone",
+          extSucceedProb: 0.05,
+          extReservedProb: 10,
+        },
+        {
+          name: "△Lightbender Stone",
+          extSucceedProb: 0.15,
+          extReservedProb: 10,
+        },
+        {
+          name: "△Etherlaced Crystal",
+          extSucceedProb: 0.2,
+          extReservedProb: 0,
+        },
+        {
+          name: "Super △Lightbender Stone",
+          extSucceedProb: 0.25,
+          extReservedProb: 10,
+        },
+        // { name: 'My Ticket',                 extSucceedProb: 0.10, extReservedProb: 0   },
+        {
+          name: "Custom...",
+          extSucceedProb: 0,
+          extReservedProb: 0,
+          custom: true,
+        },
+      ];
+
+      // ════════════════════════════════════════════════════════════════════════════
+      //  PROBABILITY TABLES  [success, safe_fail, rand_loss, destroy]
+      //  Source: server binary 0x85af660 (reinforce_specific), 0x85afa20 (reinforce_universal)
+      // ════════════════════════════════════════════════════════════════════════════
+      const BASE_TABLES = {
+        reinforce_specific: [
+          [0.7, 0.0, 0.3, 0.0], // lv 0
+          [0.6, 0.0, 0.4, 0.0], // lv 1
+          [0.5, 0.0, 0.5, 0.0], // lv 2
+          [0.4, 0.0, 0.6, 0.0], // lv 3
+          [0.3, 0.0, 0.7, 0.0], // lv 4
+          [0.25, 0.0, 0.75, 0.0], // lv 5
+          [0.25, 0.0, 0.75, 0.0], // lv 6
+          [0.2, 0.0, 0.8, 0.0], // lv 7
+          [0.2, 0.0, 0.8, 0.0], // lv 8
+          [0.15, 0.0, 0.85, 0.0], // lv 9
+          [0.1, 0.0, 0.9, 0.0], // lv 10
+          [0.05, 0.0, 0.95, 0.0], // lv 11
+          [0.0, 0.0, 1.0, 0.0], // lv 12
+          [-0.1, 0.0, 1.1, 0.0], // lv 13
+          [-0.15, 0.0, 1.15, 0.0], // lv 14
+          [-0.2, 0.0, 1.201, 0.0], // lv 15
+          [-0.2, 0.0, 1.201, 0.0], // lv 16
+          [-0.2, 0.0, 1.201, 0.0], // lv 17
+          [-0.2, 0.0, 1.201, 0.0], // lv 18
+          [-0.2, 0.0, 1.201, 0.0], // lv 19
+        ],
+      };
+
+      const MAX_LEVEL = 20;
+
+      const FAILED_TYPE = [0, 2, 3, 4];
+
+      // ════════════════════════════════════════════════════════════════════════════
+      //  CORE MATH  (exact server implementation)
+      // ════════════════════════════════════════════════════════════════════════════
+
+      function clamp(v, lo, hi) {
+        return Math.max(lo, Math.min(hi, v));
+      }
+
+      function buildAdjust(ticket) {
+        return [
+          clamp(ticket.extSucceedProb, 0, 1.0),
+          clamp(ticket.extReservedProb, 0, 1.2),
+          0,
+          0,
+        ];
+      }
+
+      // Exact: abase::RandSelect
+      function randSelect(prop) {
+        let p = Math.random();
+        for (let i = 0; i < prop.length; i++) {
+          if (prop[i] >= p) return i;
+          p -= prop[i];
+        }
+        return 0;
+      }
+
+      // Exact: abase::Rand — returns integer in [lo, hi] inclusive
+      function randInt(lo, hi) {
+        lo = Math.floor(lo);
+        hi = Math.floor(hi);
+        if (lo >= hi) return lo;
+        return lo + Math.floor(Math.random() * (hi - lo + 1));
+      }
+
+      // Analytical effective probabilities.
+      // P(return i) = max(0, min(1, cum[i]) − max(0, cum[i−1]))
+      // Handles negative prop[0] (high-level imbues) correctly.
+      function effectiveRates(baseRow, adjust) {
+        const rates = [];
+        let prevCum = 0,
+          cum = 0;
+        for (let i = 0; i < baseRow.length; i++) {
+          cum += baseRow[i] + (adjust[i] || 0);
+          rates.push(Math.max(0, Math.min(1, cum) - Math.max(0, prevCum)));
+          prevCum = cum;
+        }
+        return rates; // [P_success, P_safe_fail, P_rand_loss, P_destroy]
+      }
+
+      // ════════════════════════════════════════════════════════════════════════════
+      //  WORKER  (runs simulation off the main thread)
+      // ════════════════════════════════════════════════════════════════════════════
+
+      const WORKER_CODE = `
+const FAILED_TYPE = [0, 2, 3, 4];
+const BATCH = 1000;
+
+function randSelect(prop) {
+  let p = Math.random();
+  for (let i = 0; i < prop.length; i++) {
+    if (prop[i] >= p) return i;
+    p -= prop[i];
+  }
+  return 0;
+}
+
+function randInt(lo, hi) {
+  lo = Math.floor(lo); hi = Math.floor(hi);
+  if (lo >= hi) return lo;
+  return lo + Math.floor(Math.random() * (hi - lo + 1));
+}
+
+function simulateOne(from, to, table, adjust, maxAttempts) {
+  let level = from, stonePresent = true, attempts = 0, stoneRemovals = 0;
+  while (level < to) {
+    if (attempts >= maxAttempts)
+      return { reached: false, destroyed: false, timedOut: true, attempts, stoneRemovals };
+    if (!stonePresent) { stonePresent = true; stoneRemovals++; continue; }
+    const base = table[level];
+    const prop = [base[0]+adjust[0], base[1]+adjust[1], base[2]+adjust[2], base[3]+adjust[3]];
+    const outcome = FAILED_TYPE[randSelect(prop)];
+    attempts++;
+    if (outcome === 0) {
+      level++;
+    } else if (outcome === 2) {
+      if (--level <= 0) { level = 0; stonePresent = false; }
+    } else if (outcome === 3) {
+      level -= randInt(Math.floor(level / 2), level);
+      if (level <= 0) { level = 0; stonePresent = false; }
+    } else {
+      return { reached: false, destroyed: true, timedOut: false, attempts, stoneRemovals };
+    }
+  }
+  return { reached: true, destroyed: false, timedOut: false, attempts, stoneRemovals };
+}
+
+self.onmessage = function(e) {
+  const { from, to, n, adjust, table, maxAttempts } = e.data;
+  const results = [];
+  for (let i = 0; i < n; i++) {
+    results.push(simulateOne(from, to, table, adjust, maxAttempts));
+    if ((i + 1) % BATCH === 0 || i === n - 1)
+      self.postMessage({ type: 'progress', done: i + 1, total: n });
+  }
+  self.postMessage({ type: 'done', results });
+};
+`;
+
+      let activeWorker = null;
+
+      function pctile(sorted, p) {
+        return sorted[
+          Math.min(Math.floor(sorted.length * p), sorted.length - 1)
+        ];
+      }
+
+      // ════════════════════════════════════════════════════════════════════════════
+      //  UI
+      // ════════════════════════════════════════════════════════════════════════════
+
+      const fmt = (v) => (v * 100).toFixed(2) + "%";
+
+      function getTicket() {
+        const t = TICKETS[+document.getElementById("ticket").value];
+        if (t.custom) {
+          return {
+            extSucceedProb:
+              (+document.getElementById("customSucceed").value || 0) / 100,
+            extReservedProb: document.getElementById("customSafeCap").checked
+              ? 10
+              : 0,
+          };
+        }
+        return t;
+      }
+
+      function populateTicketDropdown() {
+        document.getElementById("ticket").innerHTML = TICKETS.map(
+          (t, i) => `<option value="${i}">${t.name}</option>`,
+        ).join("");
+      }
+
+      function updateCustomVisibility() {
+        const isCustom =
+          TICKETS[+document.getElementById("ticket").value]?.custom;
+        document.getElementById("customTicketFields").style.display = isCustom
+          ? "flex"
+          : "none";
+      }
+
+      function updateTicketBonus() {
+        const adj = buildAdjust(getTicket());
+        const el = document.getElementById("ticketBonus");
+        if (adj[0] === 0 && adj[1] === 0) {
+          el.innerHTML = "";
+          return;
+        }
+
+        const parts = [];
+        if (adj[0] > 0)
+          parts.push(`<span class="hi">+${fmt(adj[0])} success</span>`);
+        if (adj[1] > 0) {
+          const note =
+            adj[1] >= 1.2
+              ? ' — <span class="hi">hard cap (always −1 on fail)</span>'
+              : "";
+          parts.push(
+            `<span class="hi">+${fmt(adj[1])} safe fail</span>${note}`,
+          );
+        }
+        el.innerHTML = "Effective bonus: " + parts.join(", ");
+      }
+
+      function updateRatesTable() {
+        const table = BASE_TABLES.reinforce_specific;
+        const adjust = buildAdjust(getTicket());
+
+        const impossible = [];
+        let html = "";
+
+        for (let lv = 0; lv < MAX_LEVEL; lv++) {
+          const [rS, rSafe, rRand, rDest] = effectiveRates(table[lv], adjust);
+          if (rS === 0) impossible.push(lv);
+
+          const scls =
+            rS > 0.3
+              ? "c-green"
+              : rS > 0.1
+                ? "c-yellow"
+                : rS > 0
+                  ? "c-orange"
+                  : "c-red";
+          const lossLo = Math.floor(lv / 2);
+          const lossStr =
+            rRand > 0
+              ? lossLo === lv
+                ? `−${lv}`
+                : `−${lossLo} to −${lv}`
+              : "—";
+
+          html += `<tr${rS === 0 && rRand > 0 ? ' class="row-impossible"' : ""}>
+      <td>${lv + 1}</td>
+      <td class="${scls}">${fmt(rS)}</td>
+      <td class="c-yellow">${fmt(rSafe)}</td>
+      <td class="c-orange">${fmt(rRand)}</td>
+      <td class="c-red">${fmt(rDest)}</td>
+      <td class="c-dim">${lossStr}</td>
+    </tr>`;
+        }
+
+        document.getElementById("ratesBody").innerHTML = html;
+        document.getElementById("ratesWarn").textContent = impossible.length
+          ? `⚠ Success impossible at: lv ${impossible.map((l) => l + 1).join(", ")}`
+          : "";
+      }
+
+      function renderHistogram(data) {
+        if (data.length < 2) return "";
+
+        const sorted = [...data].sort((a, b) => a - b);
+        const p99val = pctile(sorted, 0.99);
+        const range = p99val || 1;
+        const N = 40;
+        const bsize = Math.max(1, Math.ceil(range / N));
+        const buckets = new Array(N + 1).fill(0);
+
+        for (const v of data) buckets[Math.min(N, Math.floor(v / bsize))]++;
+
+        const maxCount = Math.max(...buckets);
+        const W = 800,
+          barH = 80,
+          labelH = 16,
+          H = barH + labelH;
+
+        const bars = buckets
+          .map((c, i) => {
+            const bh = (c / maxCount) * barH;
+            const x = (i / (N + 1)) * W;
+            const bw = Math.max(1, W / (N + 1) - 1);
+            return `<rect x="${x.toFixed(1)}" y="${(barH - bh).toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" fill="#4af" opacity=".72"/>`;
+          })
+          .join("");
+
+        const labels = [0, 0.25, 0.5, 0.75, 1]
+          .map((frac) => {
+            const val = Math.round(frac * range);
+            const x = (val / (range + bsize)) * W;
+            return `<text x="${x.toFixed(0)}" y="${H - 1}" fill="#555" font-size="10" font-family="monospace" text-anchor="middle">${val.toLocaleString()}</text>`;
+          })
+          .join("");
+
+        return `<h2 style="margin-bottom:4px">Attempt distribution (non-timeout runs, 99th pct cutoff)</h2>
+    <svg viewBox="0 0 ${W} ${H}" class="hist" style="height:${H}px">
+      <line x1="0" y1="${barH}" x2="${W}" y2="${barH}" stroke="#2e2e2e"/>
+      ${bars}${labels}
+    </svg>`;
+      }
+
+      function renderResults(results, n, impossibleInRange, maxAttempts) {
+        const el = document.getElementById("simResults");
+        const reached = results.filter((r) => r.reached);
+        const destroyed = results.filter((r) => r.destroyed);
+        const timedOut = results.filter((r) => r.timedOut);
+
+        const avgAttempts = results.reduce((s, r) => s + r.attempts, 0) / n;
+        const avgRemovals =
+          results.reduce((s, r) => s + r.stoneRemovals, 0) / n;
+        const reachedAttempts = reached
+          .map((r) => r.attempts)
+          .sort((a, b) => a - b);
+
+        let html = "";
+
+        if (impossibleInRange.length) {
+          html += `<p class="sim-warn">⚠ Success impossible at: lv ${impossibleInRange.map((l) => l + 1).join(", ")} — many runs will time out.</p>`;
+        }
+
+        html += `<div class="stats-grid">
+    <div class="stat">
+      <div class="stat-label">Reached Target</div>
+      <div class="stat-value" style="color:var(--green)">${reached.length.toLocaleString()}</div>
+      <div class="stat-sub">${((reached.length / n) * 100).toFixed(1)}% of ${n.toLocaleString()} runs</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Avg Attempts</div>
+      <div class="stat-value">${avgAttempts.toFixed(1)}</div>
+      <div class="stat-sub">across all runs</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Stone Removals</div>
+      <div class="stat-value">${avgRemovals.toFixed(1)}</div>
+      <div class="stat-sub">avg per run</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Destroyed</div>
+      <div class="stat-value" style="color:${destroyed.length ? "var(--red)" : "var(--dim)"}">${destroyed.length.toLocaleString()}</div>
+      <div class="stat-sub">${((destroyed.length / n) * 100).toFixed(1)}%</div>
+    </div>
+    ${
+      timedOut.length
+        ? `<div class="stat">
+      <div class="stat-label">Timed Out</div>
+      <div class="stat-value" style="color:var(--orange)">${timedOut.length.toLocaleString()}</div>
+      <div class="stat-sub">&gt;${maxAttempts.toLocaleString()} attempts</div>
+    </div>`
+        : ""
+    }
+  </div>`;
+
+        if (reachedAttempts.length > 0) {
+          const pcts = [
+            ["Min", 0],
+            ["P25", 0.25],
+            ["P50", 0.5],
+            ["P75", 0.75],
+            ["P90", 0.9],
+            ["P99", 0.99],
+            ["Max", 1 - 1 / reachedAttempts.length],
+          ];
+          html += `<div style="margin-bottom:12px">
+      <h2 style="margin-bottom:6px">Attempts to reach target — successful runs only</h2>
+      <div class="pctiles">
+        ${pcts
+          .map(
+            ([name, p]) =>
+              `<div class="pctile">
+            <span class="pctile-name">${name}</span>
+            <span class="pctile-val">${pctile(reachedAttempts, p).toLocaleString()}</span>
+          </div>`,
+          )
+          .join("")}
+      </div>
+    </div>`;
+        }
+
+        const histData = results
+          .filter((r) => !r.timedOut)
+          .map((r) => r.attempts);
+        if (histData.length > 10) html += renderHistogram(histData);
+
+        el.innerHTML = html;
+      }
+
+      // ════════════════════════════════════════════════════════════════════════════
+      //  ANALYTICAL ESTIMATE  (Markov chain absorption)
+      // ════════════════════════════════════════════════════════════════════════════
+
+      // Returns { valid, expectedAttempts, variance } by solving the absorbing
+      // Markov chain via Gaussian elimination.
+      //
+      // States 0..to-1 are transient; `to` is the absorbing (success) state.
+      // Transition matrix Q[L][j] = P(go from L to j among transient states).
+      //
+      // E[T] satisfies  (I - Q) h = 1   →   solve for h[from]
+      // E[T²] satisfies (I - Q) v = 2h - 1  →  Var = v[from] - h[from]²
+      function computeExpectedAttempts(from, to, table, adjust) {
+        const n = to; // transient state count
+
+        const Q = Array.from({ length: n }, () => new Array(n).fill(0));
+
+        for (let L = 0; L < n; L++) {
+          const [rS, rSafe, rRand] = effectiveRates(table[L], adjust);
+
+          if (L + 1 < n) Q[L][L + 1] += rS; // success → L+1 (if not absorbed)
+
+          Q[L][Math.max(0, L - 1)] += rSafe; // safe fail → L-1 (or stays 0)
+
+          if (L === 0) {
+            Q[L][0] += rRand; // rand loss at 0: loss=Rand(0,0)=0, stays 0
+          } else {
+            const lossLo = Math.floor(L / 2);
+            const cnt = L - lossLo + 1;
+            for (let loss = lossLo; loss <= L; loss++) {
+              Q[L][Math.max(0, L - loss)] += rRand / cnt;
+            }
+          }
+        }
+
+        // Solve (I - Q) x = b using Gaussian elimination with partial pivoting.
+        function solve(b) {
+          const A = Array.from({ length: n }, (_, i) => {
+            const row = Q[i].map((v) => -v);
+            row[i] += 1;
+            return [...row, b[i]];
+          });
+          for (let col = 0; col < n; col++) {
+            let maxRow = col;
+            for (let row = col + 1; row < n; row++) {
+              if (Math.abs(A[row][col]) > Math.abs(A[maxRow][col]))
+                maxRow = row;
+            }
+            [A[col], A[maxRow]] = [A[maxRow], A[col]];
+            const pivot = A[col][col];
+            if (Math.abs(pivot) < 1e-10) return null;
+            for (let row = 0; row < n; row++) {
+              if (row === col) continue;
+              const f = A[row][col] / pivot;
+              for (let c = col; c <= n; c++) A[row][c] -= f * A[col][c];
+            }
+          }
+          return A.map((row, i) => row[n] / row[i]);
+        }
+
+        const h = solve(new Array(n).fill(1));
+        if (!h) return { valid: false };
+
+        const v = solve(h.map((hi) => 2 * hi - 1));
+        if (!v) return { valid: false };
+
+        return {
+          valid: true,
+          expectedAttempts: h[from],
+          variance: Math.max(0, v[from] - h[from] ** 2),
+        };
+      }
+
+      // Log-normal quantile estimate. Hitting times are right-skewed, so
+      // log-normal is more accurate than a normal approximation at high percentiles.
+      // z is the standard normal z-score (e.g. 1.282 for P90, 2.326 for P99).
+      function lnQuantile(e, variance, z) {
+        if (variance <= 0) return Math.round(e);
+        const cv2 = variance / (e * e);
+        const sigma = Math.sqrt(Math.log(1 + cv2));
+        const mu = Math.log(e) - (sigma * sigma) / 2;
+        return Math.round(Math.exp(mu + sigma * z));
+      }
+
+      function toECents(bucks, cents) {
+        return bucks * 100 + cents;
+      }
+
+      function formatEB(totalCents) {
+        const b = Math.floor(totalCents / 100);
+        const c = totalCents % 100;
+        return (
+          [b ? b + "eb" : "", c ? c + "ec" : ""].filter(Boolean).join(" ") ||
+          "0ec"
+        );
+      }
+
+      function toBronze(gold, silver, bronze) {
+        return gold * 10000 + silver * 100 + bronze;
+      }
+
+      function formatCost(totalBronze) {
+        const g = Math.floor(totalBronze / 10000);
+        const s = Math.floor((totalBronze % 10000) / 100);
+        const b = totalBronze % 100;
+        return (
+          [g ? g + "g" : "", s ? s + "s" : "", b ? b + "b" : ""]
+            .filter(Boolean)
+            .join(" ") || "0b"
+        );
+      }
+
+      function updateEstimate() {
+        const costPerAttempt = toBronze(
+          +document.getElementById("costGold").value || 0,
+          +document.getElementById("costSilver").value || 0,
+          +document.getElementById("costBronze").value || 0,
+        );
+        const showCost = costPerAttempt > 0;
+
+        const auxCostEB = toECents(
+          +document.getElementById("costEB").value || 0,
+          +document.getElementById("costECents").value || 0,
+        );
+        const auxCostSI = +document.getElementById("costSI").value || 0;
+        const showAuxCost = auxCostEB > 0 || auxCostSI > 0;
+
+        const table = BASE_TABLES.reinforce_specific;
+        const adjust = buildAdjust(getTicket());
+        const from = +document.getElementById("fromLevel").value;
+        const to = +document.getElementById("toLevel").value;
+        const el = document.getElementById("estimate");
+
+        if (
+          isNaN(from) ||
+          isNaN(to) ||
+          from >= to ||
+          to > MAX_LEVEL ||
+          to < 1
+        ) {
+          el.innerHTML = "";
+          return;
+        }
+
+        const result = computeExpectedAttempts(from, to, table, adjust);
+
+        if (!result.valid) {
+          el.innerHTML =
+            '<span style="color:var(--red)">⚠ Target unreachable — success is 0% at some level in this range with the current ticket.</span>';
+          return;
+        }
+
+        const { expectedAttempts: e, variance } = result;
+
+        // Log-normal z-scores: P50=0, P90≈1.282, P99≈2.326
+        const avg = Math.round(e);
+        const p50 = lnQuantile(e, variance, 0);
+        const p90 = lnQuantile(e, variance, 1.282);
+        const p99 = lnQuantile(e, variance, 2.326);
+        const sd = Math.round(Math.sqrt(variance));
+
+        const costAvg = showCost ? formatCost(avg * costPerAttempt) : null;
+        const costP50 = showCost ? formatCost(p50 * costPerAttempt) : null;
+        const costP90 = showCost ? formatCost(p90 * costPerAttempt) : null;
+        const costP99 = showCost ? formatCost(p99 * costPerAttempt) : null;
+
+        function fmtAux(attempts) {
+          const parts = [];
+          if (auxCostEB > 0) parts.push(formatEB(attempts * auxCostEB));
+          if (auxCostSI > 0)
+            parts.push((attempts * auxCostSI).toLocaleString() + "si");
+          return parts.join(" / ");
+        }
+        const auxAvg = showAuxCost ? fmtAux(avg) : null;
+        const auxP50 = showAuxCost ? fmtAux(p50) : null;
+        const auxP90 = showAuxCost ? fmtAux(p90) : null;
+        const auxP99 = showAuxCost ? fmtAux(p99) : null;
+
+        el.innerHTML = `
+          <div style="font-size:10px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px">How many imbues to reach level ${to} from level ${from}?</div>
+          <div class="est-hero">
+            <span class="est-hero-num">~${avg.toLocaleString()}</span>
+            <span class="est-hero-label">Expected imbues on average.${showCost ? ` (~${costAvg})` : ""}${showAuxCost ? ` (~${auxAvg} aux)` : ""}</span>
+          </div>
+          <details class="est-details">
+            <summary class="est-summary">Advanced</summary>
+            <div class="plain-est" style="margin-top:8px">
+              <div class="est-row"><span class="est-num">~${avg.toLocaleString()}</span><span class="est-text">On average (mean).</span>${showCost ? `<span class="est-cost">${costAvg}</span>` : ""}${showAuxCost ? `<span class="est-cost">${auxAvg} aux</span>` : ""}</div>
+              <div class="est-row"><span class="est-num">~${p50.toLocaleString()}</span><span class="est-text">P50 — half finish in this many or fewer.</span>${showCost ? `<span class="est-cost">${costP50}</span>` : ""}${showAuxCost ? `<span class="est-cost">${auxP50} aux</span>` : ""}</div>
+              <div class="est-row"><span class="est-num">~${p90.toLocaleString()}</span><span class="est-text">P90 — 9 out of 10 finish within this many.</span>${showCost ? `<span class="est-cost">${costP90}</span>` : ""}${showAuxCost ? `<span class="est-cost">${auxP90} aux</span>` : ""}</div>
+              <div class="est-row"><span class="est-num">~${p99.toLocaleString()}</span><span class="est-text">P99 — 99 out of 100 finish within this many.</span>${showCost ? `<span class="est-cost">${costP99}</span>` : ""}${showAuxCost ? `<span class="est-cost">${auxP99} aux</span>` : ""}</div>
+              <div class="est-row"><span class="est-num">±${sd.toLocaleString()}</span><span class="est-text">Std dev.</span></div>
+            </div>
+          </details>
+          <div class="est-note">Estimates only — run the simulation for precise results.</div>`;
+      }
+
+      function setRunning(running) {
+        document.querySelector('button[onclick="runSimulation()"]').disabled =
+          running;
+      }
+
+      function runSimulation() {
+        if (activeWorker) {
+          activeWorker.terminate();
+          activeWorker = null;
+        }
+
+        const adjust = buildAdjust(getTicket());
+        const from = +document.getElementById("fromLevel").value;
+        const to = +document.getElementById("toLevel").value;
+        const n = clamp(
+          +document.getElementById("simCount").value,
+          100,
+          100000,
+        );
+        const maxAttempts = clamp(
+          +document.getElementById("maxAttempts").value,
+          100,
+          1000000,
+        );
+        const el = document.getElementById("simResults");
+
+        if (from >= to) {
+          el.innerHTML =
+            '<p class="sim-warn">From level must be less than To level.</p>';
+          return;
+        }
+        if (to > MAX_LEVEL) {
+          el.innerHTML = `<p class="sim-warn">To level ${to} exceeds max level ${MAX_LEVEL}.</p>`;
+          return;
+        }
+
+        const table = BASE_TABLES.reinforce_specific;
+        const impossibleInRange = [];
+        for (let lv = from; lv < to; lv++) {
+          if (effectiveRates(table[lv], adjust)[0] === 0)
+            impossibleInRange.push(lv);
+        }
+
+        el.innerHTML = `
+    ${impossibleInRange.length ? `<p class="sim-warn">⚠ Success impossible at: lv ${impossibleInRange.map((l) => l + 1).join(", ")} — many runs will time out.</p>` : ""}
+    <div class="progress-wrap"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-label">
+      <span id="progressText">0 / ${n.toLocaleString()}</span>
+      <button class="btn-cancel" onclick="cancelSimulation()">Cancel</button>
+    </div>`;
+        setRunning(true);
+
+        const blob = new Blob([WORKER_CODE], {
+          type: "application/javascript",
+        });
+        const url = URL.createObjectURL(blob);
+        activeWorker = new Worker(url);
+        URL.revokeObjectURL(url);
+
+        activeWorker.postMessage({ from, to, n, adjust, table, maxAttempts });
+
+        activeWorker.onmessage = function (e) {
+          if (e.data.type === "progress") {
+            const pct = ((e.data.done / e.data.total) * 100).toFixed(1);
+            const fill = document.getElementById("progressFill");
+            const text = document.getElementById("progressText");
+            if (fill) fill.style.width = pct + "%";
+            if (text)
+              text.textContent = `${e.data.done.toLocaleString()} / ${e.data.total.toLocaleString()}`;
+          } else if (e.data.type === "done") {
+            activeWorker.terminate();
+            activeWorker = null;
+            setRunning(false);
+            renderResults(e.data.results, n, impossibleInRange, maxAttempts);
+          }
+        };
+
+        activeWorker.onerror = function (err) {
+          activeWorker = null;
+          setRunning(false);
+          el.innerHTML = `<p class="sim-warn">Worker error: ${err.message}</p>`;
+        };
+      }
+
+      function cancelSimulation() {
+        if (activeWorker) {
+          activeWorker.terminate();
+          activeWorker = null;
+        }
+        setRunning(false);
+        document.getElementById("simResults").innerHTML =
+          '<p class="no-results">Simulation cancelled.</p>';
+      }
+
+      function onConfigChange() {
+        if (activeWorker) {
+          activeWorker.terminate();
+          activeWorker = null;
+        }
+        setRunning(false);
+        updateCustomVisibility();
+        updateTicketBonus();
+        updateRatesTable();
+        updateEstimate();
+        document.getElementById("simResults").innerHTML =
+          '<p class="no-results">Configuration changed — run a new simulation.</p>';
+      }
+
+      // ── Init ──────────────────────────────────────────────────────────────────────
+      populateTicketDropdown();
+      updateCustomVisibility();
+      updateTicketBonus();
+      updateRatesTable();
+      updateEstimate();
+    </script>
+  </body>
+</html>
